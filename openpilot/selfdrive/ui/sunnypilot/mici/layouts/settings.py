@@ -7,12 +7,12 @@ See the LICENSE.md file in the root directory for more details.
 from openpilot.sunnypilot.formosalink.brand_ui import FormosaPilotPanel, LOGO_ASSET
 from openpilot.selfdrive.ui.mici.layouts.settings import settings as OP
 from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsBigButton
-from openpilot.selfdrive.ui.mici.layouts.settings.device import DeviceLayoutMici, PairBigButton
+from openpilot.selfdrive.ui.mici.layouts.settings.device import DeviceLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
 from openpilot.selfdrive.ui.mici.widgets.button import BigCircleButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
-from openpilot.sunnypilot.formosalink.ui import open_pairing
 from openpilot.selfdrive.ui.sunnypilot.mici.layouts.models import ModelsLayoutMici
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.sunnylink import SunnylinkLayoutMici
 from openpilot.selfdrive.ui.sunnypilot.mici.layouts.visuals import VisualsLayoutMici
 from openpilot.selfdrive.ui.sunnypilot.mici.layouts.steering import SteeringTuneLayoutMici
 from openpilot.selfdrive.ui.ui_state import ui_state
@@ -65,14 +65,11 @@ class LanguageLayoutMici(NavScroller):
 class DeviceLayoutSP(DeviceLayoutMici):
   def __init__(self):
     super().__init__()
-    self._scroller._items[:] = [item for item in self._scroller._items if not isinstance(item, PairBigButton)]
     self._language_button = BigButton("language", multilang.codes.get(multilang.language, "English"),
                                       gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
     self._language_button.set_click_callback(lambda: gui_app.push_widget(LanguageLayoutMici()))
     self._language_button.set_enabled(ui_state.is_offroad)
     self._scroller.add_widget(self._language_button)
-    from openpilot.sunnypilot.formosalink.ui import add_mici_pair_button
-    add_mici_pair_button(self._scroller)
 
   def _update_state(self):
     super()._update_state()
@@ -92,8 +89,9 @@ class SettingsLayoutSP(OP.SettingsLayout):
                                                 BIG_ICON_SIZE)
     self.icon_offroad_slider = gui_app.texture("icons_mici/settings/device/lkas.png", BIG_ICON_SIZE, BIG_ICON_SIZE)
 
-    formosalink_btn = FormosaBigButton("FormosaLink", "", gui_app.texture(LOGO_ASSET, 80, 80))
-    formosalink_btn.set_click_callback(open_pairing)
+    sunnylink_panel = SunnylinkLayoutMici()
+    sunnylink_btn = SunnylinkBigButton("sunnylink", "", gui_app.texture("../../sunnypilot/selfdrive/assets/icons_mici/sunnylink.png", 80, 80))
+    sunnylink_btn.set_click_callback(lambda: gui_app.push_widget(sunnylink_panel))
 
     visuals_panel = VisualsLayoutMici()
     visuals_btn = SettingsBigButton("visuals", "", gui_app.texture("icons_mici/settings.png", 64, 64))
@@ -129,7 +127,7 @@ class SettingsLayoutSP(OP.SettingsLayout):
     items.insert(1, models_btn)
     items.insert(2, visuals_btn)
     items.insert(3, steering_btn)
-    items.insert(6, formosalink_btn)
+    items.insert(6, sunnylink_btn)
     items.insert(0, formosa_btn)
 
     # front slots (only one ever visible at a time): exit-always-offroad, then enable-onroad
