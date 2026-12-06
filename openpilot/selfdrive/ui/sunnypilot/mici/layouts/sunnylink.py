@@ -94,19 +94,21 @@ class SunnylinkLayoutMici(NavScroller):
     self._sunnylink_uploader_toggle.set_visible(self._sunnylink_enabled)
     self.handle_backup_restore_progress()
 
+    sl_state = getattr(ui_state, "sunnylink_state", None)
     self._sunnylink_info.device_id_text.set_text(ui_state.params.get("SunnylinkDongleId") or UNREGISTERED_SUNNYLINK_DONGLE_ID)
-    self._sunnylink_info.sponsor_text.set_text(ui_state.sunnylink_state.get_sponsor_tier().name.lower() or tr("N/A"))
+    sponsor_tier = sl_state.get_sponsor_tier().name.lower() if sl_state is not None else tr("N/A")
+    self._sunnylink_info.sponsor_text.set_text(sponsor_tier or tr("N/A"))
     self._sunnylink_info.set_visible(self._sunnylink_enabled)
 
-    if ui_state.sunnylink_state.is_sponsor():
+    if sl_state is not None and sl_state.is_sponsor():
       self._sunnylink_sponsor_button.set_text(tr("thanks"))
-      self._sunnylink_sponsor_button.set_value(ui_state.sunnylink_state.get_sponsor_tier().name.lower())
+      self._sunnylink_sponsor_button.set_value(sl_state.get_sponsor_tier().name.lower())
       self._sunnylink_sponsor_button.set_enabled(False)
     else:
       self._sunnylink_sponsor_button.set_text(tr("sponsor"))
       self._sunnylink_sponsor_button.set_value("")
 
-    if ui_state.sunnylink_state.is_paired():
+    if sl_state is not None and sl_state.is_paired():
       self._sunnylink_pair_button.set_text(tr("paired"))
     else:
       self._sunnylink_pair_button.set_text(tr("pair"))
@@ -114,11 +116,13 @@ class SunnylinkLayoutMici(NavScroller):
   def show_event(self):
     super().show_event()
     ui_state.update_params()
-    ui_state.sunnylink_state.set_settings_open(True)
+    if getattr(ui_state, "sunnylink_state", None) is not None:
+      ui_state.sunnylink_state.set_settings_open(True)
 
   def hide_event(self):
     super().hide_event()
-    ui_state.sunnylink_state.set_settings_open(False)
+    if getattr(ui_state, "sunnylink_state", None) is not None:
+      ui_state.sunnylink_state.set_settings_open(False)
 
   @staticmethod
   def _sunnylink_toggle_callback(state: bool):
@@ -164,6 +168,8 @@ class SunnylinkLayoutMici(NavScroller):
     ui_state.params.put("BackupManager_RestoreVersion", "latest")
 
   def handle_backup_restore_progress(self):
+    if "backupManagerSP" not in ui_state.sm.services:
+      return
     sunnylink_backup_manager = ui_state.sm["backupManagerSP"]
 
     backup_status = sunnylink_backup_manager.backupStatus
