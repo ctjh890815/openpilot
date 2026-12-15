@@ -1,6 +1,7 @@
 import math
 import numpy as np
 import time
+import os
 import wave
 
 
@@ -87,6 +88,15 @@ class Soundd(QuietMode):
     self.pending_stop = False
 
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
+    # ASURADA_BOOST: countdown sound played through soundd's working stream
+    self.boost_data = None
+    self.boost_frame = None
+    self.boost_last_state = ""
+    try:
+      with wave.open(BASEDIR + "/openpilot/selfdrive/assets/sounds/boost.wav", 'r') as wf:
+        self.boost_data = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / (2**16/2)
+    except Exception:
+      cloudlog.exception("asurada_boost: boost.wav load failed")
 
   def load_sounds(self):
     self.loaded_sounds: dict[int, np.ndarray] = {}
@@ -128,7 +138,15 @@ class Soundd(QuietMode):
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    # ASURADA_BOOST mix
+    if self.boost_data is not None and self.boost_frame is not None:
+      n = min(frames, len(self.boost_data) - self.boost_frame)
+      if n > 0:
+        ret[:n] += self.boost_data[self.boost_frame:self.boost_frame+n]
+        self.boost_frame += n
+      if self.boost_frame >= len(self.boost_data):
+        self.boost_frame = None
+    return np.clip(ret, -1.0, 1.0) * max(self.current_volume, 0.8) if self.boost_frame is not None else ret * self.current_volume
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
@@ -198,6 +216,18 @@ class Soundd(QuietMode):
             self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
 
         self.get_audible_alert(sm)
+        # ASURADA_BOOST: poll trigger state file
+        try:
+          with open("/data/asurada_boost_state") as f:
+            state = f.read().strip()
+          if state != self.boost_last_state:
+            self.boost_last_state = state
+            if state.startswith("start"):
+              self.boost_frame = 0
+            elif state.startswith("cancel"):
+              self.boost_frame = None
+        except OSError:
+          pass
 
         # Ramp up immediate warning sound over 4s
         if self.current_alert == AudibleAlert.warningImmediate:

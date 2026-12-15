@@ -11,6 +11,7 @@ from openpilot.selfdrive.ui.mici.onroad.hud_renderer import HudRenderer
 from openpilot.selfdrive.ui.mici.onroad.model_renderer import ModelRenderer
 from openpilot.selfdrive.ui.mici.onroad.navigation import NavigationPanel, PANEL_WIDTH
 from openpilot.selfdrive.ui.mici.onroad.confidence_ball import ConfidenceBall
+from openpilot.selfdrive.ui.mici.onroad.asurada_boost_hud import AsuradaBoostHud  # ASURADA_BOOST
 from openpilot.selfdrive.ui.mici.onroad.cameraview import CameraView
 from openpilot.system.ui.lib.application import FontWeight, gui_app, MousePos, MouseEvent, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr
@@ -159,6 +160,7 @@ class AugmentedRoadView(CameraView):
     self._alert_renderer = AlertRenderer()
     self._driver_state_renderer = DriverStateRenderer()
     self._confidence_ball = ConfidenceBall()
+    self._asurada_boost_hud = AsuradaBoostHud()  # ASURADA_BOOST
     self._offroad_label = UnifiedLabel(tr("start the car to\nuse sunnypilot"), 54, FontWeight.DISPLAY,
                                        text_color=rl.Color(255, 255, 255, int(255 * 0.9)),
                                        alignment=TextAlignment.CENTER,
@@ -253,6 +255,9 @@ class AugmentedRoadView(CameraView):
     else:
       self._confidence_ball.render(self.rect)
 
+    # ASURADA_BOOST: full-screen countdown, alerts re-rendered on top
+    if self._asurada_boost_hud.render(self.rect):
+      self._alert_renderer.render(self.rect)
     self._bookmark_icon.render(self.rect)
 
   def close(self):
