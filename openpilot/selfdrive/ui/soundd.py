@@ -146,7 +146,7 @@ class Soundd(QuietMode):
         self.boost_frame += n
       if self.boost_frame >= len(self.boost_data):
         self.boost_frame = None
-    return np.clip(ret, -1.0, 1.0) * max(self.current_volume, 0.8) if self.boost_frame is not None else ret * self.current_volume
+    return np.clip(ret, -1.0, 1.0) * self.current_volume if self.boost_frame is not None else ret * self.current_volume
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
